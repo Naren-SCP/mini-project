@@ -1,0 +1,128 @@
+print("Rules:")
+print("Choose overs (1-5 recommended for quick games)")
+print("Toss decides who bats first")
+print("When batting, enter a number 0-6 each ball (digit-only). If it matches the bowler's number -> OUT.")
+print("When bowling, enter a number 0-6 each ball. If it matches the batsman's number -> OUT.")
+print("Random computer choices simulate the opponent.")
+print("No extras (wides/no-balls) for simplicity.")
+
+import random
+import sys
+
+def get_int(prompt, valid=None):
+    while True:
+        s = input(prompt).strip()
+        if not s.isdigit():
+            print("Please enter a number.")
+            continue
+        val = int(s)
+        if valid and val not in valid:
+            print(f"Choose one of: {sorted(valid)}")
+            continue
+        return val
+
+def toss():
+    print("\nTOSS TIME!")
+    user_call = ""
+    while user_call.lower() not in ("heads", "tails", "h", "t"):
+        user_call = input("Call heads or tails (h/t): ").strip().lower()
+        toss=["heads","tails"]
+        flip = random.choice(toss)
+        user_won = (user_call.startswith(flip[0]))  
+    print(f"Toss result: {flip}.", "You won the toss!" if user_won else "Computer won the toss.")
+    if user_won:
+        choice = ""
+        while choice not in ("bat","bowl","batting","bowling","b"):
+            choice = input("Do you want to bat or bowl first? (bat/bowl): ").strip().lower()
+            if choice.startswith("b") and len(choice)>1 and choice[1]=="a":
+                choice = "bat"
+        user_bats_first = choice.startswith("bat")
+    else:
+        user_bats_first = random.choice([True, False])
+        print("Computer chooses to "+("bowl first." if user_bats_first else "bat first."))
+    return user_bats_first
+
+def play_innings(is_user_batting, overs, target=None):
+    balls = overs * 6
+    wickets = 0
+    max_wickets = 10
+    runs = 0
+    ball_count = 0
+
+    print("\n--- New Innings ---")
+    print(f"{'You are' if is_user_batting else 'Computer is'} batting.")
+    if target:
+        print(f"Target to win: {target}")
+
+    while ball_count < balls and wickets < max_wickets:
+        ball_count += 1
+        over = (ball_count - 1) // 6 + 1
+        ball_in_over = ((ball_count - 1) % 6) + 1
+        print(f"\nOver {over}.{ball_in_over}    Score: {runs}/{wickets}    Balls left: {balls - ball_count + 1}")
+
+        if is_user_batting:
+            user_choice = get_int("Enter your shot (0-6): ", valid=range(0,7))
+            comp_ball = random.randint(0,6)
+            print(f"Computer bowls: {comp_ball}")
+            if user_choice == comp_ball:
+                wickets += 1
+                print("You're OUT!")
+            else:
+                runs += user_choice
+                print(f"You scored {user_choice} run(s).")
+        else:
+            user_choice = get_int("Enter your bowl (0-6): ", valid=range(0,7))
+            comp_shot = random.randint(0,6)
+            print(f"Computer plays: {comp_shot}")
+            if user_choice == comp_shot:
+                wickets += 1
+                print("You took a wicket!")
+            else:
+                runs += comp_shot
+                print(f"Computer scored {comp_shot} run(s).")
+
+        if target is not None:
+            if runs > target - 1:
+                break
+
+    print(f"\nInnings complete: Final score {runs}/{wickets} in {ball_count} balls.")
+    return runs, wickets, ball_count
+
+def main():
+    print("Welcome to Simple Cricket! (Terminal edition)")
+    print("Quick controls: choose numbers 0-6 for shots or bowls.")
+    overs = get_int("Choose overs for each innings (1-20 recommended): ")
+    user_bats_first = toss()
+
+    
+    if user_bats_first:
+        first_runs, first_wk, _ = play_innings(True, overs, target=None)
+        print(f"\nEnd of first innings. You scored {first_runs}/{first_wk}.")
+        print("Now computer will chase.")
+        second_runs, second_wk, _ = play_innings(False, overs, target=first_runs+1)
+        if second_runs > first_runs:
+            print("\nComputer wins! You lose.")
+        elif second_runs == first_runs:
+            print("\nMatch tied!")
+        else:
+            print("\nYou win! Well played.")
+    else:
+        first_runs, first_wk, _ = play_innings(False, overs, target=None)
+        print(f"\nEnd of first innings. Computer scored {first_runs}/{first_wk}.")
+        print("Now you will chase.")
+        second_runs, second_wk, _ = play_innings(True, overs, target=first_runs+1)
+        if second_runs > first_runs:
+            print("\nYou win! Great chase.")
+        elif second_runs == first_runs:
+            print("\nMatch tied!")
+        else:
+            print("\nComputer wins. Better luck next time.")
+
+    print("\nThanks for playing Simple Cricket. Goodbye!")
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nGame aborted. Bye!")
+        sys.exit(0)
